@@ -4,7 +4,12 @@ import {
   YearPeriodBreakdown,
   PositionType,
 } from '../types';
-import { getCalendarDaysInclusive, isLeapYear } from './holidays';
+import {
+  calculateWorkingDays,
+  formatUtcDate,
+  getCalendarDaysInclusive,
+  isLeapYear,
+} from './holidays';
 
 /**
  * Apskaičiuoja bazinę metinę atostogų normą darbo dienomis pagal pareigybę ir darbo savaitę
@@ -98,11 +103,13 @@ function calculateOverlappingNonAccrualDays(
 
 /**
  * Apskaičiuoja panaudotas darbo dienas, patenkančias į nurodytą periodą
+ * (tiksliai pagal darbo dienas, atmetant savaitgalius ir LR valstybines šventes pagal DK 123 ir 126 str.)
  */
 function calculatePeriodUsedDays(
   periodStart: string,
   periodEnd: string,
-  vacations: EmployeeData['vacationPeriods']
+  vacations: EmployeeData['vacationPeriods'],
+  workWeek: 5 | 6
 ): number {
   if (!vacations || vacations.length === 0) return 0;
   const pStart = new Date(periodStart + 'T00:00:00Z').getTime();
@@ -110,20 +117,17 @@ function calculatePeriodUsedDays(
 
   let used = 0;
   for (const vac of vacations) {
+    if (!vac.startDate || !vac.endDate) continue;
     const vStart = new Date(vac.startDate + 'T00:00:00Z').getTime();
     const vEnd = new Date(vac.endDate + 'T00:00:00Z').getTime();
 
-    // Jei atostogos pilnai telpa į periodą
-    if (vStart >= pStart && vEnd <= pEnd) {
-      used += vac.workingDays;
-    } else if (vStart <= pEnd && vEnd >= pStart) {
-      // Dalis atostogų kerta periodo ribą – paskirstome proporcingai kalendorinėms dienoms
+    if (vStart <= pEnd && vEnd >= pStart) {
       const overlapStart = Math.max(pStart, vStart);
       const overlapEnd = Math.min(pEnd, vEnd);
-      const overlapDays = Math.floor((overlapEnd - overlapStart) / (1000 * 60 * 60 * 24)) + 1;
-      const totalVacCalDays = Math.max(1, vac.calendarDays);
-      const fraction = overlapDays / totalVacCalDays;
-      used += Math.round(vac.workingDays * fraction * 100) / 100;
+      const overlapStartStr = formatUtcDate(new Date(overlapStart));
+      const overlapEndStr = formatUtcDate(new Date(overlapEnd));
+      const calc = calculateWorkingDays(overlapStartStr, overlapEndStr, workWeek);
+      used += calc.workingDays;
     }
   }
   return used;
@@ -160,11 +164,13 @@ export function calculateVacationBalance(data: EmployeeData): CalculationResult 
 
   const annualNormDays = baseAnnualDays + tenureBonusDays;
 
-  // Total used days from list
-  const totalUsedFromList = (data.vacationPeriods || []).reduce(
-    (sum, item) => sum + (item.workingDays || 0),
-    0
-  );
+  // Total used days from list (automatically computed by working days excluding weekends & LR holidays)
+  const totalUsedFromList = (data.vacationPeriods || []).reduce((sum, item) => {
+    if (item.startDate && item.endDate) {
+      return sum + calculateWorkingDays(item.startDate, item.endDate, data.workWeek).workingDays;
+    }
+    return sum + (item.workingDays || 0);
+  }, 0);
   const totalUsedDays = data.useManualUsedDays && typeof data.manualUsedDays === 'number'
     ? data.manualUsedDays
     : totalUsedFromList;
@@ -274,7 +280,8 @@ export function calculateVacationBalance(data: EmployeeData): CalculationResult 
       periodUsed = calculatePeriodUsedDays(
         currentPeriodStart,
         effectivePeriodEnd,
-        data.vacationPeriods
+        data.vacationPeriods,
+        data.workWeek
       );
     }
 

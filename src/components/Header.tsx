@@ -33,7 +33,7 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
               <div className="flex items-center gap-2 mt-0.5">
                 <p className="text-slate-500 font-medium uppercase text-[11px] tracking-widest">
-                  Atostogų likučio skaičiuoklė • 2026
+                  Atostogų likučio skaičiuoklė • {new Date().getFullYear()}
                 </p>
                 <span className="hidden sm:inline-block text-slate-300">•</span>
                 <span className="hidden sm:inline-block text-[11px] font-semibold text-indigo-600">

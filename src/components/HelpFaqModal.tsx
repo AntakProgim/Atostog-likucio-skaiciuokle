@@ -110,6 +110,21 @@ export const HelpFaqModal: React.FC<HelpFaqModalProps> = ({ isOpen, onClose }) =
               neįskaitomus laikotarpius (VPA, nemokamas atostogas virš normos).
             </p>
           </div>
+
+          {/* Section 6: Public holidays and weekends */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 font-bold text-sm text-indigo-900">
+              <Check className="w-4 h-4 text-indigo-600" />
+              <span>6. Lietuvos valstybinės šventės ir savaitgaliai (DK 123 ir 126 str.)</span>
+            </div>
+            <p>
+              Pagal LR Darbo kodekso <strong>126 str. 1 d. ir 3 d.</strong>, kasmetinės atostogos skaičiuojamos tik{' '}
+              <strong>darbo dienomis</strong>, o <strong>švenčių dienos į atostogų trukmę neįskaitomos</strong>. 
+              Skaičiuoklė automatiškai atpažįsta visas 16 oficialių Lietuvos valstybinių švenčių pagal{' '}
+              <strong>DK 123 str. 1 d.</strong> (įskaitant kilnojamąsias šventes – Šv. Velykas, Motinos ir Tėvo dienas) 
+              bei savaitgalius (šeštadienius ir sekmadienius 5 d.d. savaitei arba sekmadienius 6 d.d. savaitei).
+            </p>
+          </div>
         </div>
 
         {/* Modal Footer */}

@@ -1,16 +1,26 @@
 import React, { useState, useMemo } from 'react';
-import { EmployeeData } from './types';
+import { EmployeeData, VacationPeriod } from './types';
 import { calculateVacationBalance } from './utils/calculator';
+import { calculateWorkingDays } from './utils/holidays';
 import { PRESETS } from './data/presets';
 import { Header } from './components/Header';
 import { CalculatorForm } from './components/CalculatorForm';
 import { VacationPeriodsList } from './components/VacationPeriodsList';
+import { HolidayVacationPlanner } from './components/HolidayVacationPlanner';
 import { ResultsSummary } from './components/ResultsSummary';
 import { YearBreakdownTable } from './components/YearBreakdownTable';
 import { CompensationCalculator } from './components/CompensationCalculator';
 import { PrintableReport } from './components/PrintableReport';
 import { HelpFaqModal } from './components/HelpFaqModal';
-import { School, CheckCircle2, FileText, ArrowRight, Sparkles } from 'lucide-react';
+import { School, Sparkles } from 'lucide-react';
+
+function getTodayIsoDate(): string {
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
 
 const DEFAULT_EMPLOYEE: EmployeeData = {
   fullName: 'Jūratė Vaitkevičienė',
@@ -18,7 +28,7 @@ const DEFAULT_EMPLOYEE: EmployeeData = {
   positionType: 'pedagogical',
   workWeek: 5,
   employmentStartDate: '2023-09-01',
-  calculationDate: '2026-09-04',
+  calculationDate: getTodayIsoDate(),
   tenureYearsInSchool: 3,
   addTenureDays: false,
   customTenureBonusDays: 0,
@@ -31,24 +41,24 @@ const DEFAULT_EMPLOYEE: EmployeeData = {
       id: 'v_init_1',
       startDate: '2024-07-01',
       endDate: '2024-08-14',
-      workingDays: 31,
-      calendarDays: 45,
+      workingDays: calculateWorkingDays('2024-07-01', '2024-08-14', 5).workingDays,
+      calendarDays: calculateWorkingDays('2024-07-01', '2024-08-14', 5).calendarDays,
       comment: 'Vasaros atostogos 2024 m.',
     },
     {
       id: 'v_init_2',
       startDate: '2024-10-28',
       endDate: '2024-11-03',
-      workingDays: 4,
-      calendarDays: 7,
+      workingDays: calculateWorkingDays('2024-10-28', '2024-11-03', 5).workingDays,
+      calendarDays: calculateWorkingDays('2024-10-28', '2024-11-03', 5).calendarDays,
       comment: 'Rudens mokinių atostogų metu',
     },
     {
       id: 'v_init_3',
       startDate: '2025-07-01',
       endDate: '2025-08-14',
-      workingDays: 31,
-      calendarDays: 45,
+      workingDays: calculateWorkingDays('2025-07-01', '2025-08-14', 5).workingDays,
+      calendarDays: calculateWorkingDays('2025-07-01', '2025-08-14', 5).calendarDays,
       comment: 'Vasaros atostogos 2025 m.',
     },
   ],
@@ -70,13 +80,15 @@ export default function App() {
   };
 
   const handleReset = () => {
+    const today = getTodayIsoDate();
+    const currentYear = new Date().getFullYear();
     setData({
       fullName: '',
       position: '',
       positionType: 'pedagogical',
       workWeek: 5,
-      employmentStartDate: '2025-09-01',
-      calculationDate: '2026-09-04',
+      employmentStartDate: `${currentYear - 1}-09-01`,
+      calculationDate: today,
       tenureYearsInSchool: 0,
       addTenureDays: false,
       customTenureBonusDays: 0,
@@ -93,6 +105,14 @@ export default function App() {
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleAddPlannedVacation = (newPeriod: VacationPeriod) => {
+    setData((prev) => ({
+      ...prev,
+      useManualUsedDays: false,
+      vacationPeriods: [...prev.vacationPeriods, newPeriod],
+    }));
   };
 
   return (
@@ -171,6 +191,14 @@ export default function App() {
             />
           </div>
         </div>
+
+        {/* Interactive Working Days & Lithuanian Public Holidays Calculator */}
+        <HolidayVacationPlanner
+          workWeek={data.workWeek}
+          remainingBalanceDays={result.finalBalanceDays}
+          calculationDate={data.calculationDate}
+          onAddVacationPeriod={handleAddPlannedVacation}
+        />
 
         {/* Detailed Chronological Ledger Table */}
         <YearBreakdownTable breakdown={result.breakdown} />

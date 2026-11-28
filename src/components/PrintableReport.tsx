@@ -1,5 +1,6 @@
 import React from 'react';
 import { EmployeeData, CalculationResult } from '../types';
+import { calculateWorkingDays } from '../utils/holidays';
 
 interface PrintableReportProps {
   data: EmployeeData;
@@ -119,6 +120,50 @@ export const PrintableReport: React.FC<PrintableReportProps> = ({ data, result }
           </tfoot>
         </table>
       </div>
+
+      {/* Used Vacation Periods with Holidays Exclusion (if registered by periods) */}
+      {!data.useManualUsedDays && data.vacationPeriods && data.vacationPeriods.length > 0 && (
+        <div className="mb-6">
+          <h3 className="text-xs font-bold uppercase tracking-wider mb-2">
+            2. Panaudotų atostogų laikotarpiai (atmetus savaitgalius ir LR valstybines šventes pagal DK 123, 126 str.)
+          </h3>
+          <table className="w-full text-xs border border-slate-400 text-left">
+            <thead className="bg-slate-100 font-bold border-b border-slate-400">
+              <tr>
+                <th className="p-1.5 border-r border-slate-300">Laikotarpis</th>
+                <th className="p-1.5 border-r border-slate-300 text-right">Darbo d.</th>
+                <th className="p-1.5 border-r border-slate-300 text-right">Kalend. d.</th>
+                <th className="p-1.5 border-r border-slate-300">Neįskaitytos LR šventės</th>
+                <th className="p-1.5">Pastaba</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.vacationPeriods.map((p) => {
+                const calc = calculateWorkingDays(p.startDate, p.endDate, data.workWeek);
+                return (
+                  <tr key={p.id} className="border-b border-slate-300">
+                    <td className="p-1.5 border-r border-slate-300 font-semibold">
+                      {p.startDate} – {p.endDate}
+                    </td>
+                    <td className="p-1.5 border-r border-slate-300 text-right font-bold">
+                      {calc.workingDays} d.d.
+                    </td>
+                    <td className="p-1.5 border-r border-slate-300 text-right">
+                      {calc.calendarDays} k.d.
+                    </td>
+                    <td className="p-1.5 border-r border-slate-300">
+                      {calc.holidaysList.length > 0
+                        ? calc.holidaysList.map((h) => `${h.shortName} (${h.date})`).join(', ')
+                        : '—'}
+                    </td>
+                    <td className="p-1.5">{p.comment || '—'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {/* Summary Box */}
       <div className="p-4 border-2 border-slate-800 rounded mb-8 bg-slate-50 flex items-center justify-between">

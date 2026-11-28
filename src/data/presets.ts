@@ -1,4 +1,5 @@
-import { EmployeeData } from '../types';
+import { EmployeeData, VacationPeriod } from '../types';
+import { calculateWorkingDays } from '../utils/holidays';
 
 export interface PresetProfile {
   id: string;
@@ -6,6 +7,24 @@ export interface PresetProfile {
   subtitle: string;
   roleBadge: string;
   data: EmployeeData;
+}
+
+function makePresetPeriod(
+  id: string,
+  startDate: string,
+  endDate: string,
+  comment?: string,
+  workWeek: 5 | 6 = 5
+): VacationPeriod {
+  const calc = calculateWorkingDays(startDate, endDate, workWeek);
+  return {
+    id,
+    startDate,
+    endDate,
+    workingDays: calc.workingDays,
+    calendarDays: calc.calendarDays,
+    comment,
+  };
 }
 
 export const PRESETS: PresetProfile[] = [
@@ -29,30 +48,9 @@ export const PRESETS: PresetProfile[] = [
       nonAccrualPeriods: [],
       useManualUsedDays: false,
       vacationPeriods: [
-        {
-          id: 'v1',
-          startDate: '2024-07-01',
-          endDate: '2024-08-14',
-          workingDays: 31,
-          calendarDays: 45,
-          comment: 'Vasaros atostogos 2024 m.',
-        },
-        {
-          id: 'v2',
-          startDate: '2024-10-28',
-          endDate: '2024-11-03',
-          workingDays: 4,
-          calendarDays: 7,
-          comment: 'Rudens mokinių atostogų metu',
-        },
-        {
-          id: 'v3',
-          startDate: '2025-07-01',
-          endDate: '2025-08-14',
-          workingDays: 31,
-          calendarDays: 45,
-          comment: 'Vasaros atostogos 2025 m.',
-        },
+        makePresetPeriod('v1', '2024-07-01', '2024-08-14', 'Vasaros atostogos 2024 m.'),
+        makePresetPeriod('v2', '2024-10-28', '2024-11-03', 'Rudens mokinių atostogų metu'),
+        makePresetPeriod('v3', '2025-07-01', '2025-08-14', 'Vasaros atostogos 2025 m.'),
       ],
       dailyVdu: 85.0,
       monthlySalary: 1850,
@@ -112,22 +110,8 @@ export const PRESETS: PresetProfile[] = [
       ],
       useManualUsedDays: false,
       vacationPeriods: [
-        {
-          id: 'v_vpa1',
-          startDate: '2023-07-03',
-          endDate: '2023-08-11',
-          workingDays: 29,
-          calendarDays: 40,
-          comment: 'Prieš VPA',
-        },
-        {
-          id: 'v_vpa2',
-          startDate: '2025-07-01',
-          endDate: '2025-08-08',
-          workingDays: 28,
-          calendarDays: 39,
-          comment: 'Po grįžimo iš VPA',
-        },
+        makePresetPeriod('v_vpa1', '2023-07-03', '2023-08-11', 'Prieš VPA'),
+        makePresetPeriod('v_vpa2', '2025-07-01', '2025-08-08', 'Po grįžimo iš VPA'),
       ],
       dailyVdu: 82.0,
       monthlySalary: 1750,
@@ -153,30 +137,9 @@ export const PRESETS: PresetProfile[] = [
       nonAccrualPeriods: [],
       useManualUsedDays: false,
       vacationPeriods: [
-        {
-          id: 'adm_v1',
-          startDate: '2024-08-05',
-          endDate: '2024-08-23',
-          workingDays: 14,
-          calendarDays: 19,
-          comment: 'Vasaros atostogos',
-        },
-        {
-          id: 'adm_v2',
-          startDate: '2025-02-17',
-          endDate: '2025-02-21',
-          workingDays: 5,
-          calendarDays: 5,
-          comment: 'Žiemos atostogos',
-        },
-        {
-          id: 'adm_v3',
-          startDate: '2025-07-14',
-          endDate: '2025-08-01',
-          workingDays: 15,
-          calendarDays: 19,
-          comment: 'Vasaros atostogos',
-        },
+        makePresetPeriod('adm_v1', '2024-08-05', '2024-08-23', 'Vasaros atostogos'),
+        makePresetPeriod('adm_v2', '2025-02-17', '2025-02-21', 'Žiemos atostogos'),
+        makePresetPeriod('adm_v3', '2025-07-14', '2025-08-01', 'Vasaros atostogos'),
       ],
       dailyVdu: 70.0,
       monthlySalary: 1500,
